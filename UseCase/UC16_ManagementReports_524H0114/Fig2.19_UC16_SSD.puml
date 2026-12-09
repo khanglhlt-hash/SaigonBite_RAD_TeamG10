@@ -1,0 +1,37 @@
+@startuml
+title Figure 2.19: System Sequence Diagram (SSD) for UC #16 - Produce Management Reports\nAuthor: 524H0114 - Vo Khoi Nguyen
+
+skinparam sequenceArrowColor #1D4ED8
+skinparam sequenceParticipantBackgroundColor #DBEAFE
+skinparam sequenceParticipantBorderColor #2563EB
+
+actor Manager
+participant ":OFDH System" as System
+
+autonumber "<b>[0]</b>"
+
+Manager -> System : openAnalyticsDashboard(managerId)
+activate System
+System --> Manager : returnFilterOptions(hubList,\nvirtualBrandList,\nreportCategories)
+deactivate System
+
+Manager -> System : generateManagementReport(startDate,\nendDate, hubFilter,\nbrandFilter, reportCategory)
+activate System
+
+alt reportCategory == "SALES_REVENUE"
+  System --> Manager : returnSalesReport(totalRevenue,\nbrandBreakdownList,\nlocalVsTouristShare,\ndiscountTotals)
+else reportCategory == "HUB_WORKLOAD"
+  System --> Manager : returnWorkloadReport(hubUtilizationList,\npeakHourLoadChart,\nbusyKitchenTriggerCount,\navgPrepMinutes)
+else reportCategory == "DELIVERY_PERFORMANCE_COD"
+  System --> Manager : returnDeliveryCodReport(totalDeliveries,\nonTimeRate,\nfailureReasonBreakdown,\ncodDiscrepancySummary)
+end
+deactivate System
+
+opt exports report to PDF or CSV
+  Manager -> System : exportReportFile(reportCategory,\nstartDate, endDate,\nexportFormat)
+  activate System
+  System --> Manager : returnDownloadableReportFile(fileName,\nfileUrl, generatedAt)
+  deactivate System
+end
+
+@enduml

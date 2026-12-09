@@ -1,0 +1,121 @@
+@startuml
+title Figure 3.11: Three-Layer Design Class Diagram for UC #16 - Produce Management Reports\nAuthor: 524H0114 - Vo Khoi Nguyen
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #F8FAFC
+  HeaderBackgroundColor #BFDBFE
+  BorderColor #1E40AF
+}
+
+package "View Layer (Boundary)" {
+  class ManagementReportView <<Boundary>> {
+    - startDate : Date
+    - endDate : Date
+    - selectedHubId : String
+    - selectedBrandId : String
+    - selectedCategory : String
+    --
+    + renderFilterOptions(hubs : List<HubDTO>, brands : List<BrandDTO>) : void
+    + renderSalesReport(dto : SalesReportDTO) : void
+    + renderWorkloadReport(dto : WorkloadReportDTO) : void
+    + renderDeliveryCodReport(dto : DeliveryCodReportDTO) : void
+    + triggerFileDownload(fileUrl : String) : void
+  }
+}
+
+package "Controller Layer (Application Logic)" {
+  class ReportController <<Control>> {
+    --
+    + openAnalyticsDashboard(managerId : String) : FilterMetadataDTO
+    + generateManagementReport(startDate : Date, endDate : Date, hubId : String, brandId : String, category : String) : ReportPayloadDTO
+    + exportReportFile(category : String, startDate : Date, endDate : Date, format : String) : ExportFileDTO
+  }
+}
+
+package "Domain Layer (Entities)" {
+  class CloudKitchenHub {
+    - hubId : String
+    - hubName : String
+    - maxActiveOrders : Integer = 25
+    - currentActiveOrders : Integer
+    --
+    + computeWorkloadUtilization() : Double
+  }
+
+  class VirtualBrand {
+    - brandId : String
+    - brandNameVi : String
+    - brandNameEn : String
+    - cuisineType : String
+  }
+
+  class Order {
+    - orderId : String
+    - createdAt : DateTime
+    - orderStatus : String
+    - subtotalAmount : Decimal
+    - deliveryFee : Decimal
+    - quietHubDiscount : Decimal
+    - voucherDiscount : Decimal
+    - totalAmount : Decimal
+    - confirmedAt : DateTime
+    - readyAt : DateTime
+    - deliveredAt : DateTime
+  }
+
+  class CODSettlement {
+    - settlementId : String
+    - shiftDate : Date
+    - totalCodCollected : Decimal
+    - amountHandedOver : Decimal
+    - discrepancyAmount : Decimal
+    - settlementStatus : String
+  }
+
+  class OrderLineItem {
+    - lineItemId : String
+    - quantity : Integer
+    - unitPriceAtOrder : Decimal
+    - lineSubtotal : Decimal
+  }
+
+  class DeliveryTask {
+    - taskId : String
+    - pickedUpAt : DateTime
+    - completedAt : DateTime
+    - deliveryResult : String
+    - failureReason : String
+    - codCollectedAmount : Decimal
+  }
+
+  class ComplaintRefund {
+    - complaintId : String
+    - resolutionStatus : String
+    - approvedRefundAmount : Decimal
+  }
+}
+
+package "Data Access Layer" {
+  class ReportDA <<DataAccess>> {
+    --
+    + fetchFilterMetadata() : FilterMetadataDTO
+    + querySalesAndBrandMetrics(start : Date, end : Date, hubId : String, brandId : String) : SalesReportDTO
+    + queryHubWorkloadMetrics(start : Date, end : Date, hubId : String) : WorkloadReportDTO
+    + queryDeliveryAndCodMetrics(start : Date, end : Date, hubId : String) : DeliveryCodReportDTO
+    + recordReportExportAudit(managerId : String, category : String, format : String) : Boolean
+  }
+}
+
+ManagementReportView ..> ReportController : invokes >
+ReportController ..> ReportDA : queries via >
+ReportController --> CloudKitchenHub : evaluates utilization >
+ReportController --> VirtualBrand : aggregates by >
+ReportController --> Order : analyzes revenue & SLA >
+ReportController --> CODSettlement : audits cash >
+
+Order "1" --> "1..*" OrderLineItem : contains >
+Order "1" --> "0..1" DeliveryTask : tracks >
+Order "1" --> "0..1" ComplaintRefund : tracks >
+@enduml

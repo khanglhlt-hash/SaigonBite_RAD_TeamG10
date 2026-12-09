@@ -1,0 +1,36 @@
+@startuml
+title Figure 2.20: State Machine Diagram for Management Report Generation Lifecycle (UC #16)\nAuthor: 524H0114 - Vo Khoi Nguyen
+
+skinparam state {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  ArrowColor #1E293B
+}
+
+[*] --> FilterConfiguration : openAnalyticsDashboard()
+
+FilterConfiguration --> ValidatingCriteria : generateManagementReport(startDate, endDate, filters)
+
+ValidatingCriteria --> FilterConfiguration : [startDate > endDate OR range > 365d]\n/ showValidationError()
+
+ValidatingCriteria --> AggregatingMetrics : [criteria valid]\n/ executeAnalyticalQuery()
+
+state AggregatingMetrics {
+  state "Computing Sales & Brand Revenue" as Sales
+  state "Computing Hub Peak Workload" as Workload
+  state "Computing Delivery & COD Audit" as Delivery
+}
+
+AggregatingMetrics --> EmptyResultRendered : [matchingRecordCount == 0]\n/ display zeroed KPI cards
+
+AggregatingMetrics --> InteractiveReportRendered : [matchingRecordCount > 0]\n/ render charts & tables
+
+InteractiveReportRendered --> FilterConfiguration : changeFilterCriteria()
+
+InteractiveReportRendered --> ExportingReportFile : exportReportFile(format)\n/ format PDF or CSV & log audit
+
+ExportingReportFile --> InteractiveReportRendered : downloadCompleted()
+
+EmptyResultRendered --> [*]
+InteractiveReportRendered --> [*]
+@enduml

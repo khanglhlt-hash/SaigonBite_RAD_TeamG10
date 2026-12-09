@@ -1,0 +1,55 @@
+@startuml
+title Figure 2.18: Activity Diagram for UC #16 - Produce Management Reports\nAuthor: 524H0114 - Vo Khoi Nguyen
+
+skinparam ActivityBackgroundColor #F8FAFC
+skinparam ActivityBorderColor #3B82F6
+skinparam ActivityDiamondBackgroundColor #FEF9C3
+skinparam ActivityDiamondBorderColor #CA8A04
+skinparam ArrowColor #334155
+
+|Manager|
+start
+:Open Management Analytics Console;
+
+|OFDH System|
+:Load Filter Metadata (CloudKitchenHubs,\nVirtualBrands, Date Presets, Report Types);
+
+|Manager|
+:Select Filter Parameters (startDate, endDate,\nhubId, brandId, reportCategory) & Click "Generate";
+
+|OFDH System|
+if (startDate <= endDate & Range <= 365 Days?) then (No [Ex 2.1])
+  :Display Date Range Validation Error;
+  stop
+else (Yes)
+  if (Matching Transactional Records Exist?) then (No [Ex 2.2])
+    :Display Empty-State Notification & Zeroed KPI Cards;
+    stop
+  else (Yes)
+    if (Selected Report Category?) then (SALES & REVENUE)
+      :Aggregate Order & OrderLineItem Totals\nby VirtualBrand, Hub & Customer Segment;
+      :Compute Voucher & Quiet-Hub Discount Impact;
+    elseif (Category?) then (HUB WORKLOAD)
+      :Query CloudKitchenHub & Order Timestamps;
+      :Compute Peak-Hour Utilization Ratio,\nBusy-Kitchen Blocks & Avg Prep Time;
+    else (DELIVERY & COD PERFORMANCE)
+      :Query DeliveryTask, Shipper & CODSettlement;
+      :Compute On-Time SLA %, DeliveryFailed Reasons,\nand Shift COD Reconciliation Discrepancies;
+    endif
+    :Render Interactive KPI Cards, Charts & Tables;
+  endif
+endif
+
+|Manager|
+:Review Analytical Dashboard;
+if (Export Report File?) then (Yes [PDF / CSV])
+  :Select Export Format (PDF or CSV);
+  |OFDH System|
+  :Generate Formatted Report File &\nRecord Audit Log;
+  |Manager|
+  :Download Exported Report File;
+else (No)
+endif
+
+stop
+@enduml

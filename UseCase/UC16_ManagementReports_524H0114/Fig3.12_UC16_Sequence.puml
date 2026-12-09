@@ -1,0 +1,81 @@
+@startuml
+title Figure 3.12: Multi-Layer Design Sequence Diagram for UC #16 - Produce Management Reports\nAuthor: 524H0114 - Vo Khoi Nguyen
+
+skinparam sequenceArrowColor #1D4ED8
+skinparam sequenceLifeLineBorderColor #64748B
+
+actor Manager
+boundary ":ManagementReportView" as View
+control ":ReportController" as Ctrl
+entity ":CloudKitchenHub" as Hub
+entity ":Order /\n:VirtualBrand" as OrdBrand
+entity ":DeliveryTask /\n:CODSettlement" as DelCod
+database ":ReportDA" as DA
+
+autonumber "<b>[0]</b>"
+
+Manager -> View : openAnalyticsDashboard()
+activate View
+View -> Ctrl : openAnalyticsDashboard(managerId)
+activate Ctrl
+Ctrl -> DA : fetchFilterMetadata()
+activate DA
+DA --> Ctrl : FilterMetadataDTO(hubList,\nbrandList)
+deactivate DA
+Ctrl --> View : renderFilterOptions(hubList,\nbrandList)
+deactivate Ctrl
+View --> Manager : returnFilterOptions()
+deactivate View
+
+Manager -> View : generateManagementReport(startDate,\nendDate, hubId, brandId,\nreportCategory)
+activate View
+View -> Ctrl : generateManagementReport(startDate,\nendDate, hubId, brandId,\nreportCategory)
+activate Ctrl
+
+alt reportCategory == "SALES_REVENUE"
+  Ctrl -> DA : querySalesAndBrandMetrics(startDate,\nendDate, hubId, brandId)
+  activate DA
+  DA -> OrdBrand : aggregate revenue,\ndiscounts & Local vs. Tourist\nsplit
+  DA --> Ctrl : SalesReportDTO
+  deactivate DA
+  Ctrl --> View : renderSalesReport(SalesReportDTO)
+  View --> Manager : returnSalesReport()
+else reportCategory == "HUB_WORKLOAD"
+  Ctrl -> DA : queryHubWorkloadMetrics(startDate,\nendDate, hubId)
+  activate DA
+  DA --> Ctrl : rawHubLoadRecords
+  deactivate DA
+  Ctrl -> Hub : computeWorkloadUtilization()
+  activate Hub
+  Hub --> Ctrl : peakUtilizationRatio,\nbusyKitchenCount
+  deactivate Hub
+  Ctrl --> View : renderWorkloadReport(WorkloadReportDTO)
+  View --> Manager : returnWorkloadReport()
+else reportCategory == "DELIVERY_PERFORMANCE_COD"
+  Ctrl -> DA : queryDeliveryAndCodMetrics(startDate,\nendDate, hubId)
+  activate DA
+  DA -> DelCod : aggregate onTimeRate,\nfailureReasons & COD\ndiscrepancies
+  DA --> Ctrl : DeliveryCodReportDTO
+  deactivate DA
+  Ctrl --> View : renderDeliveryCodReport(DeliveryCodReportDTO)
+  View --> Manager : returnDeliveryCodReport()
+end
+deactivate Ctrl
+deactivate View
+
+opt exports report file (PDF / CSV)
+  Manager -> View : exportReportFile(reportCategory,\nstartDate, endDate,\nexportFormat)
+  activate View
+  View -> Ctrl : exportReportFile(reportCategory,\nstartDate, endDate,\nexportFormat)
+  activate Ctrl
+  Ctrl -> DA : recordReportExportAudit(managerId,\nreportCategory,\nexportFormat)
+  activate DA
+  DA --> Ctrl : auditLogged = true
+  deactivate DA
+  Ctrl --> View : triggerFileDownload(fileUrl)
+  deactivate Ctrl
+  View --> Manager : returnDownloadableReportFile()
+  deactivate View
+end
+
+@enduml
