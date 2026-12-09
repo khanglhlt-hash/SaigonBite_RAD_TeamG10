@@ -1,0 +1,35 @@
+@startuml
+title Figure 2.14: State Machine Diagram for DeliveryTask & COD Settlement Lifecycle (UC #10)\nAuthor: 524H0114 - Vo Khoi Nguyen
+
+skinparam state {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  ArrowColor #1E293B
+}
+
+[*] --> AssignedToShipper : Kitchen marks Order ReadyForPickup [UC #8]\n/ create DeliveryTask
+
+AssignedToShipper --> OutForDelivery : confirmOrderPickup()\n[orderStatus == ReadyForPickup]\n/ record pickedUpAt; hub.decrementActiveOrders()
+
+state OutForDelivery {
+  state "En Route to Customer / Hotel" as EnRoute
+  state "Arrived at Drop-off Point" as Arrived
+  EnRoute --> Arrived : arriveAtAddress()
+}
+
+OutForDelivery --> Delivered_Prepaid : confirmOrderDelivered()\n[paymentMethod != COD]\n/ Order.markDelivered(); issueReceipt()
+
+OutForDelivery --> Delivered_COD_Unsettled : confirmCodCashCollected(amount)\n[paymentMethod == COD]\n/ Shipper.recordCodCollection(amount);\nOrder.markDelivered()
+
+OutForDelivery --> DeliveryFailed : reportDeliveryFailure(reason, photoUrl)\n[reason != null & photoUrl != null]\n/ Order.markDeliveryFailed(reason)
+
+Delivered_COD_Unsettled --> COD_Settled : verifyReconciliation(handedOver, staffId)\n[handedOver == totalCodCollected]\n/ Shipper.clearSettledCod()
+
+Delivered_COD_Unsettled --> COD_DiscrepancyFlagged : verifyReconciliation(handedOver, staffId)\n[handedOver != totalCodCollected]\n/ flag settlement for Manager audit
+
+COD_DiscrepancyFlagged --> COD_Settled : resolveDiscrepancy() [by Manager]
+
+Delivered_Prepaid --> [*]
+COD_Settled --> [*]
+DeliveryFailed --> [*]
+@enduml

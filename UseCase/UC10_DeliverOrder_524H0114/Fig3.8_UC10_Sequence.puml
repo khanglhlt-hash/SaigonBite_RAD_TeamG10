@@ -1,0 +1,95 @@
+@startuml
+title Figure 3.8: Multi-Layer Design Sequence Diagram for UC #10 - Deliver an Order\nAuthor: 524H0114 - Vo Khoi Nguyen
+
+skinparam sequenceArrowColor #1D4ED8
+skinparam sequenceLifeLineBorderColor #64748B
+
+actor Shipper
+boundary ":ShipperDeliveryView" as View
+control ":DeliveryController" as Ctrl
+entity ":DeliveryTask" as Task
+entity ":Order" as Ord
+entity ":CloudKitchenHub" as Hub
+entity ":PaymentTransaction" as Pay
+entity ":Shipper" as Ship
+entity ":CODSettlement" as Settle
+database ":DeliveryDA" as DA
+
+autonumber "<b>[0]</b>"
+
+Shipper -> View : confirmOrderPickup(taskId,\norderId)
+activate View
+View -> Ctrl : confirmOrderPickup(taskId,\norderId, shipperId)
+activate Ctrl
+Ctrl -> Task : confirmPickup() [records\npickedUpAt]
+Ctrl -> Ord : markOutForDelivery()\n[status = "OutForDelivery"]
+Ctrl -> Hub : decrementActiveOrders()\n[currentActiveOrders - 1]
+Ctrl -> DA : updatePickupTransaction(taskObj,\nordObj, hubObj)
+activate DA
+DA --> Ctrl : pickupCommitted = true
+deactivate DA
+Ctrl --> View : PickupConfirmDTO(status="OutForDelivery",\naddress, hotelNote)
+deactivate Ctrl
+View --> Shipper : showNavigationAndDropOffNote()
+deactivate View
+
+alt Handover at Customer Address / Hotel Lobby
+  Shipper -> View : confirmOrderDelivered(taskId,\norderId, codCollected)
+  activate View
+  View -> Ctrl : confirmOrderDelivered(taskId,\norderId, codCollected)
+  activate Ctrl
+  Ctrl -> Task : confirmHandover(codCollected)
+  Ctrl -> Ord : markDelivered() [status =\n"Delivered"]
+
+  opt paymentMethod == "COD"
+    Ctrl -> Pay : confirmCodCollected()\n[status = "Paid"]
+    Ctrl -> Ship : recordCodCollection(codCollected)
+  end
+
+  Ctrl -> DA : saveSuccessfulDeliveryTransaction(taskObj,\nordObj, payObj, shipObj)
+  activate DA
+  DA --> Ctrl : deliveryCommitted = true
+  deactivate DA
+  Ctrl --> View : DeliveryResultDTO(orderId,\nstatus="Delivered",\ncurrentCodHolding)
+  deactivate Ctrl
+  View --> Shipper : showDeliveryCompletionReceipt()
+  deactivate View
+
+else Failed Delivery: Customer Unreachable / Issue
+  Shipper -> View : reportDeliveryFailure(taskId,\norderId, failureReason,\nproofPhotoUrl)
+  activate View
+  View -> Ctrl : reportDeliveryFailure(taskId,\norderId, failureReason,\nproofPhotoUrl)
+  activate Ctrl
+  Ctrl -> Task : logFailure(failureReason,\nproofPhotoUrl)
+  Ctrl -> Ord : markDeliveryFailed(failureReason)\n[status = "DeliveryFailed"]
+  Ctrl -> DA : saveFailedDeliveryTransaction(taskObj,\nordObj)
+  activate DA
+  DA --> Ctrl : failureCommitted = true
+  deactivate DA
+  Ctrl --> View : DeliveryResultDTO(orderId,\nstatus="DeliveryFailed")
+  deactivate Ctrl
+  View --> Shipper : showDeliveryCompletionReceipt()
+  deactivate View
+end
+
+opt COD Settlement at CloudKitchenHub
+  Shipper -> View : initiateShiftCodSettlement(hubId,\namountHandedOver, staffId)
+  activate View
+  View -> Ctrl : initiateShiftCodSettlement(shipperId,\nhubId, amountHandedOver,\nstaffId)
+  activate Ctrl
+  Ctrl -> Settle : create &\nverifyReconciliation(amountHandedOver,\nstaffId)
+  activate Settle
+  Settle --> Ctrl : isBalanced\n(discrepancyAmount == 0)
+  deactivate Settle
+  Ctrl -> Ship : clearSettledCod(amountHandedOver)
+  Ctrl -> DA : saveCodSettlementTransaction(settleObj,\nshipObj)
+  activate DA
+  DA --> Ctrl : settlementSaved = true
+  deactivate DA
+  Ctrl --> View : SettlementSummaryDTO(settlementId,\nsettlementStatus,\nremainingCod=0)
+  deactivate Ctrl
+  View --> Shipper : showShiftSettlementSummary()
+  deactivate View
+end
+
+@enduml

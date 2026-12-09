@@ -1,0 +1,69 @@
+@startuml
+title Figure 2.12: Activity Diagram for UC #10 - Deliver an Order & Reconcile COD\nAuthor: 524H0114 - Vo Khoi Nguyen
+
+skinparam ActivityBackgroundColor #F8FAFC
+skinparam ActivityBorderColor #3B82F6
+skinparam ActivityDiamondBackgroundColor #FEF9C3
+skinparam ActivityDiamondBorderColor #CA8A04
+skinparam ArrowColor #334155
+
+|Shipper|
+start
+:View Assigned Order in **ReadyForPickup** State\n& Arrive at CloudKitchenHub;
+:Scan / Click "Confirm Order Pickup";
+
+|OFDH System|
+if (Order Status == ReadyForPickup?) then (No [Ex 1.1])
+  :Block Pickup & Show Kitchen Prep Status;
+  stop
+else (Yes)
+  :Record DeliveryTask.pickedUpAt &\nUpdate Order Status = **OutForDelivery**;
+  :Decrement Hub currentActiveOrders (-1)\n& Display Customer / Hotel Address;
+endif
+
+|Shipper|
+:Navigate to Customer DeliveryAddress\n(or Hotel Lobby for Foreign Tourist);
+
+if (Customer Reached & Handover Successful?) then (Yes)
+  if (Payment Method == COD?) then (Yes)
+    :Collect Cash (totalAmount) from Customer\n& Click "Confirm COD & Delivered";
+    |OFDH System|
+    :Update PaymentTransaction = **Paid** &\nIncrement Shipper.currentCodHolding;
+  else (No [Pre-paid Online])
+    |Shipper|
+    :Hand Over Packaged Meal\n& Click "Confirm Delivered";
+  endif
+
+  |OFDH System|
+  :Set DeliveryTask.deliveryResult = **Success**\n& Update Order Status = **Delivered**;
+  :Send Digital Receipt to Customer;
+else (No [Customer Unreachable / Refused])
+  |Shipper|
+  :Input Mandatory Failure Reason\n& Upload Proof Photo;
+
+  |OFDH System|
+  if (Reason & Photo Provided?) then (No [Ex 3.1])
+    :Reject Submission & Prompt Mandatory Proof;
+    stop
+  else (Yes)
+    :Set DeliveryTask.deliveryResult = **Failed**\n& Update Order Status = **DeliveryFailed**;
+    :Notify Hub Staff & Customer Support;
+  endif
+endif
+
+|Shipper|
+if (End of Delivery Shift & Holding COD Cash?) then (Yes)
+  :Return to Hub & Hand Over Collected Cash\nfor Shift Reconciliation;
+
+  |OFDH System|
+  :Create **CODSettlement** Record & Compare\namountHandedOver vs. totalCodCollected;
+  if (Discrepancy Amount == 0?) then (Yes)
+    :Set Settlement Status = **Verified**\n& Reset Shipper.currentCodHolding = 0;
+  else (No [Ex 4.1: Cash Discrepancy])
+    :Set Status = **DiscrepancyFlagged**\n& Alert Manager for Audit;
+  endif
+else (No)
+endif
+
+stop
+@enduml

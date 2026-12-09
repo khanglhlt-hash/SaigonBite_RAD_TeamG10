@@ -1,0 +1,55 @@
+@startuml
+title Figure 2.13: System Sequence Diagram (SSD) for UC #10 - Deliver an Order\nAuthor: 524H0114 - Vo Khoi Nguyen
+
+skinparam sequenceArrowColor #1D4ED8
+skinparam sequenceParticipantBackgroundColor #DBEAFE
+skinparam sequenceParticipantBorderColor #2563EB
+
+actor Shipper
+participant ":OFDH System" as System
+actor "Hub Staff /\nManager" as Staff
+
+autonumber "<b>[0]</b>"
+
+Shipper -> System : viewAssignedReadyOrders(shipperId)
+activate System
+System --> Shipper : returnAssignedTasks(taskId,\norderId, hubName,\ncustomerAddress, isCOD,\ntotalAmount)
+deactivate System
+
+Shipper -> System : confirmOrderPickup(taskId,\norderId, shipperId)
+activate System
+System --> Shipper : returnPickupConfirmation(orderStatus="OutForDelivery",\nrouteCoords,\nhotelDropOffNote)
+deactivate System
+
+alt Successful Handover at DeliveryAddress / Hotel
+  opt paymentMethod == "COD"
+    Shipper -> System : confirmCodCashCollected(taskId,\norderId, collectedAmount)
+    activate System
+    System --> Shipper : returnUpdatedCodWallet(paymentStatus="Paid",\ncurrentCodHolding)
+    deactivate System
+  end
+
+  Shipper -> System : confirmOrderDelivered(taskId,\norderId)
+  activate System
+  System --> Shipper : returnDeliveryReceipt(orderId,\norderStatus="Delivered",\ncompletedAt)
+  deactivate System
+
+else Failed: Customer Unreachable / Wrong Address / Issue
+  Shipper -> System : reportDeliveryFailure(taskId,\norderId, failureReason,\nproofPhotoUrl)
+  activate System
+  System --> Shipper : returnFailureLoggedConfirmation(orderId,\norderStatus="DeliveryFailed")
+  deactivate System
+end
+
+opt COD Cash Handover & Reconciliation at Hub
+  Shipper -> System : initiateShiftCodSettlement(shipperId,\nhubId, amountHandedOver)
+  activate System
+  System -> Staff : requestCashVerification(settlementId,\nshipperId, totalCodCollected,\namountHandedOver)
+  activate Staff
+  Staff --> System : confirmCashCount(settlementId,\nstaffId, verifiedAmount)
+  deactivate Staff
+  System --> Shipper : returnSettlementSummary(settlementId,\nsettlementStatus,\ncurrentCodHolding=0)
+  deactivate System
+end
+
+@enduml

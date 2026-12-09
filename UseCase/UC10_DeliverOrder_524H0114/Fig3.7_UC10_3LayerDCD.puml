@@ -1,0 +1,144 @@
+@startuml
+title Figure 3.7: Three-Layer Design Class Diagram for UC #10 - Deliver an Order\nAuthor: 524H0114 - Vo Khoi Nguyen
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #F8FAFC
+  HeaderBackgroundColor #BFDBFE
+  BorderColor #1E40AF
+}
+
+package "View Layer (Boundary)" {
+  class ShipperDeliveryView <<Boundary>> {
+    - currentShipperId : String
+    - selectedTaskId : String
+    - failureReasonInput : String
+    - proofPhotoUrlInput : String
+    --
+    + renderAssignedTasks(list : List<DeliveryTaskDTO>) : void
+    + showNavigationAndDropOffNote(dto : PickupConfirmDTO) : void
+    + showDeliveryCompletionReceipt(dto : DeliveryResultDTO) : void
+    + showShiftSettlementSummary(dto : SettlementSummaryDTO) : void
+  }
+}
+
+package "Controller Layer (Application Logic)" {
+  class DeliveryController <<Control>> {
+    --
+    + viewAssignedReadyOrders(shipperId : String) : List<DeliveryTaskDTO>
+    + confirmOrderPickup(taskId : String, orderId : String, shipperId : String) : PickupConfirmDTO
+    + confirmOrderDelivered(taskId : String, orderId : String, codCollected : Decimal) : DeliveryResultDTO
+    + reportDeliveryFailure(taskId : String, orderId : String, reason : String, photoUrl : String) : DeliveryResultDTO
+    + initiateShiftCodSettlement(shipperId : String, hubId : String, handedOver : Decimal, staffId : String) : SettlementSummaryDTO
+  }
+}
+
+package "Domain Layer (Entities)" {
+  class Order {
+    - orderId : String
+    - orderStatus : String
+    - totalAmount : Decimal
+    - readyAt : DateTime
+    - deliveredAt : DateTime
+    - cancelOrFailReason : String
+    --
+    + markOutForDelivery() : void
+    + markDelivered() : void
+    + markDeliveryFailed(reason : String) : void
+  }
+
+  class Shipper {
+    - shipperId : String
+    - fullName : String
+    - phoneNumber : String
+    - vehiclePlate : String
+    - availabilityStatus : String
+    - currentCodHolding : Decimal
+    --
+    + recordCodCollection(amount : Decimal) : void
+    + clearSettledCod(amount : Decimal) : void
+  }
+
+  class DeliveryAddress {
+    - addressId : String
+    - recipientName : String
+    - contactPhone : String
+    - streetAddress : String
+    - isHotelDropOff : Boolean
+    - deliveryNote : String
+    --
+    + getCoordinates() : GeoPoint
+  }
+
+  class DeliveryTask {
+    - taskId : String
+    - assignedAt : DateTime
+    - pickedUpAt : DateTime
+    - completedAt : DateTime
+    - deliveryResult : String
+    - failureReason : String
+    - proofPhotoUrl : String
+    - codCollectedAmount : Decimal
+    --
+    + confirmPickup() : void
+    + confirmHandover(codAmount : Decimal) : void
+    + logFailure(reason : String, photoUrl : String) : void
+  }
+
+  class PaymentTransaction {
+    - transactionId : String
+    - paymentMethod : String
+    - amount : Decimal
+    - paymentStatus : String
+    --
+    + confirmCodCollected() : void
+  }
+
+  class CloudKitchenHub {
+    - hubId : String
+    - hubName : String
+    - currentActiveOrders : Integer
+    --
+    + decrementActiveOrders() : void
+  }
+
+  class CODSettlement {
+    - settlementId : String
+    - shiftDate : Date
+    - totalCodCollected : Decimal
+    - amountHandedOver : Decimal
+    - discrepancyAmount : Decimal
+    - settlementStatus : String
+    --
+    + verifyReconciliation(handedOver : Decimal, staffId : String) : Boolean
+  }
+}
+
+package "Data Access Layer" {
+  class DeliveryDA <<DataAccess>> {
+    --
+    + findReadyTasksByShipper(shipperId : String) : List<DeliveryTaskDTO>
+    + updatePickupTransaction(task : DeliveryTask, order : Order, hub : CloudKitchenHub) : Boolean
+    + saveSuccessfulDeliveryTransaction(task : DeliveryTask, order : Order, pay : PaymentTransaction, shipper : Shipper) : Boolean
+    + saveFailedDeliveryTransaction(task : DeliveryTask, order : Order) : Boolean
+    + saveCodSettlementTransaction(settlement : CODSettlement, shipper : Shipper) : Boolean
+  }
+}
+
+ShipperDeliveryView ..> DeliveryController : invokes >
+DeliveryController ..> DeliveryDA : persists via >
+DeliveryController --> Order : updates status >
+DeliveryController --> Shipper : updates wallet >
+DeliveryController --> DeliveryTask : manages >
+DeliveryController --> PaymentTransaction : confirms COD >
+DeliveryController --> CloudKitchenHub : decrements load >
+DeliveryController --> CODSettlement : reconciles >
+
+Order "1" --> "1" DeliveryAddress : destination >
+Order "1" --> "0..1" DeliveryTask : fulfilled by >
+Order "1" --> "1" PaymentTransaction : paid via >
+Order "1" --> "1" CloudKitchenHub : prepared at >
+Shipper "1" --> "0..*" DeliveryTask : executes >
+Shipper "1" --> "0..*" CODSettlement : settles shift >
+@enduml
