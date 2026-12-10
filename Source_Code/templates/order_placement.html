@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="mb-3">SaigonBite Checkout - Place an Order</h2>
+
+  
+
+  <form method="GET" action="{{ url_for('order_bp.checkout_page') }}" class="card p-3 mb-3">
+    <div class="row align-items-end">
+      <div class="col-md-8">
+        <label class="form-label fw-bold">Step 1: Select Cloud Kitchen Hub</label>
+        <select name="hub_id" class="form-select" onchange="this.form.submit()">
+          {% for hub in hubs %}
+            <option value="{{ hub.hub_id }}" {% if selected_hub and hub.hub_id == selected_hub.hub_id %}selected{% endif %}>
+              {{ hub.hub_name }} ({{ hub.active_orders }}/{{ hub.max_active_orders }} active)
+              {% if hub.is_busy %} - BUSY{% elif hub.is_quiet %} - QUIET (5% OFF){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <span class="badge bg-info text-dark p-2">Customer Type: {{ customer_type }}</span>
+      </div>
+    </div>
+  </form>
+
+  {% if selected_hub and selected_hub.is_busy %}
+    <div class="alert alert-danger">
+      <strong>Busy-Kitchen Rule Active:</strong> {{ selected_hub.hub_name }} has reached {{ selected_hub.max_active_orders }} active orders.
+      {% if quiet_alternatives %}
+        <div class="mt-2">
+          Switch to a quiet hub for a <strong>5% Quiet-Kitchen Discount</strong>:
+          {% for alt in quiet_alternatives %}
+            <a href="{{ url_for('order_bp.checkout_page', hub_id=alt.hub_id) }}" class="btn btn-sm btn-success ms-2">
+              Switch to {{ alt.hub_name }} ({{ alt.active_orders }}/{{ alt.max_active_orders }})
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  {% elif selected_hub and selected_hub.is_quiet %}
+    <div class="alert alert-success">
+      <strong>Quiet-Kitchen Incentive Active:</strong> This hub is below 50% capacity. A 5% discount applies automatically.
+    </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('order_bp.place_order') }}" class="card p-4">
+    <input type="hidden" name="hub_id" value="{{ selected_hub.hub_id if selected_hub else '' }}">
+
+    <div class="row mb-3">
+      <div class="col-md-8">
+        <label class="form-label fw-bold">Step 2: Delivery Address</label>
+        <select name="address_id" id="addressSelect" class="form-select" required onchange="syncDistance()">
+          {% for addr in addresses %}
+            <option value="{{ addr.address_id }}" data-distance="{{ addr.distance_km }}">
+              {{ addr.label }} - {{ addr.street_address }} ({{ addr.distance_km }} km)
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-bold">Distance (km, max 7.0) <small class="text-muted fw-normal">(Auto-filled by Haversine; editable for boundary demo)</small></label>
+        <input type="number" step="0.01" min="0" max="15" name="distance_km" id="distanceInput" class="form-control" value="{{ addresses[0].distance_km if addresses else 2.0 }}" required>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-bold">Step 3: Select Menu Items</label>
+      <table class="table table-bordered bg-white">
+        <thead>
+          <tr>
+            <th>Virtual Brand</th>
+            <th>Dish (EN / VI)</th>
+            <th>Category</th>
+            <th>Price (VND)</th>
+            <th>Quantity</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in menu_items %}
+          <tr>
+            <td>{{ item.brand_name_en }}</td>
+            <td>{{ item.name_en }} / {{ item.name_vi }}</td>
+            <td>{{ item.category }}</td>
+            <td>{{ "{:,}".format(item.unit_price) }}</td>
+            <td style="width: 120px;">
+              <input type="number" min="0" max="20" value="0" name="qty_{{ item.item_id }}" class="form-control form-control-sm">
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <label class="form-label fw-bold">Step 4a: Promotional Voucher (Max 1)</label>
+        <input type="text" name="voucher_code" class="form-control" placeholder="e.g. SAIGON10 or BIGORDER50K">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-bold">Step 4b: Payment Method</label>
+        <select name="payment_method" class="form-select" required>
+          <option value="COD">Cash on Delivery (COD)</option>
+          {% if customer_type == 'TOURIST' %}
+            <option value="STRIPE_CARD">International Card (Stripe)</option>
+            <option value="VNPAY_INTL">International Card (VNPay)</option>
+          {% else %}
+            <option value="MOMO">MoMo E-Wallet</option>
+            <option value="ZALOPAY">ZaloPay</option>
+            <option value="VIETQR">VietQR Bank Transfer</option>
+          {% endif %}
+        </select>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg" {% if selected_hub and selected_hub.is_busy %}disabled{% endif %}>
+      Place Order
+    </button>
+  </form>
+<script>
+function syncDistance() {
+  const select = document.getElementById("addressSelect");
+  const selectedOption = select.options[select.selectedIndex];
+  if (selectedOption && selectedOption.dataset.distance) {
+    document.getElementById("distanceInput").value = selectedOption.dataset.distance;
+  }
+}
+</script>
+{% endblock %}

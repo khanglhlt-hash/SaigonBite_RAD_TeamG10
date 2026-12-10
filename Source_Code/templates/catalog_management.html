@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="mb-3">Admin Catalog Management - Virtual Brands & Menu Items</h2>
+
+  
+
+  <div class="row g-4 mb-4">
+    <div class="col-md-6">
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2" id="brandFormCard"><h5 class="mb-0" id="brandFormTitle">Create / Update Virtual Brand</h5><button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetBrandForm()">Reset</button></div>
+        <form method="POST" action="{{ url_for('catalog_bp.save_brand') }}">
+          <input type="hidden" name="brand_id" id="brand_id">
+          <div class="mb-2">
+            <label class="form-label">Brand Name (Vietnamese)</label>
+            <input type="text" name="name_vi" id="brand_name_vi" class="form-control" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Brand Name (English)</label>
+            <input type="text" name="name_en" id="brand_name_en" class="form-control" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Description (Vietnamese)</label>
+            <input type="text" name="description_vi" id="brand_desc_vi" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description (English)</label>
+            <input type="text" name="description_en" id="brand_desc_en" class="form-control">
+          </div>
+          <button type="submit" class="btn btn-primary" id="brandSubmitBtn">Save Brand</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2" id="itemFormCard"><h5 class="mb-0" id="itemFormTitle">Create / Update Menu Item</h5><button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetItemForm()">Reset</button></div>
+        <form method="POST" action="{{ url_for('catalog_bp.save_menu_item') }}">
+          <input type="hidden" name="item_id" id="item_id">
+          <div class="mb-2">
+            <label class="form-label">Virtual Brand</label>
+            <select name="brand_id" id="item_brand_id" class="form-select" required>
+              {% for b in brands if not b.is_archived %}
+                <option value="{{ b.brand_id }}">{{ b.name_en }} ({{ b.name_vi }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row mb-2">
+            <div class="col">
+              <label class="form-label">Dish Name (VI)</label>
+              <input type="text" name="name_vi" id="item_name_vi" class="form-control" required>
+            </div>
+            <div class="col">
+              <label class="form-label">Dish Name (EN)</label>
+              <input type="text" name="name_en" id="item_name_en" class="form-control" required>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <div class="col">
+              <label class="form-label">Unit Price (VND)</label>
+              <input type="number" min="1" name="unit_price" id="item_price" class="form-control" required>
+            </div>
+            <div class="col">
+              <label class="form-label">Category</label>
+              <input type="text" name="category" id="item_category" class="form-control" required>
+            </div>
+          </div>
+          <div class="row mb-2"><div class="col"><label class="form-label">Description (VI)</label><input type="text" name="description_vi" id="item_desc_vi" class="form-control"></div><div class="col"><label class="form-label">Description (EN)</label><input type="text" name="description_en" id="item_desc_en" class="form-control"></div></div>
+          <button type="submit" class="btn btn-success" id="itemSubmitBtn">Save Menu Item</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <h5>Virtual Brands</h5>
+  <table class="table table-bordered bg-white mb-4">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Vietnamese Name</th>
+        <th>English Name</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in brands %}
+      <tr>
+        <td>{{ b.brand_id }}</td>
+        <td>{{ b.name_vi }}</td>
+        <td>{{ b.name_en }}</td>
+        <td>{{ "Archived" if b.is_archived else "Active" }}</td>
+        <td>
+          {% if not b.is_archived %}
+          <button type="button" class="btn btn-sm btn-outline-primary me-1" data-id="{{ b.brand_id }}" data-name-vi="{{ b.name_vi }}" data-name-en="{{ b.name_en }}" data-desc-vi="{{ b.description_vi or '' }}" data-desc-en="{{ b.description_en or '' }}" onclick="editBrand(this)">Edit</button>
+          <form method="POST" action="{{ url_for('catalog_bp.archive_brand', brand_id=b.brand_id) }}" class="d-inline">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Archive</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h5>Bilingual Menu Items</h5>
+  <table class="table table-bordered bg-white">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Brand</th>
+        <th>Dish (EN / VI)</th>
+        <th>Category</th>
+        <th>Price (VND)</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.item_id }}</td>
+        <td>{{ item.brand_name_en }}</td>
+        <td>{{ item.name_en }} / {{ item.name_vi }}</td>
+        <td>{{ item.category }}</td>
+        <td>{{ "{:,}".format(item.unit_price) }}</td>
+        <td>{{ "Archived" if item.is_archived else "Active" }}</td>
+        <td>
+          {% if not item.is_archived %}
+          <button type="button" class="btn btn-sm btn-outline-primary me-1" data-id="{{ item.item_id }}" data-brand-id="{{ item.brand_id }}" data-name-vi="{{ item.name_vi }}" data-name-en="{{ item.name_en }}" data-desc-vi="{{ item.description_vi or '' }}" data-desc-en="{{ item.description_en or '' }}" data-price="{{ item.unit_price }}" data-category="{{ item.category }}" onclick="editItem(this)">Edit</button>
+          <form method="POST" action="{{ url_for('catalog_bp.archive_menu_item', item_id=item.item_id) }}" class="d-inline">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Archive</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+<script>
+function editBrand(btn) {
+  document.getElementById("brand_id").value = btn.dataset.id;
+  document.getElementById("brand_name_vi").value = btn.dataset.nameVi;
+  document.getElementById("brand_name_en").value = btn.dataset.nameEn;
+  document.getElementById("brand_desc_vi").value = btn.dataset.descVi;
+  document.getElementById("brand_desc_en").value = btn.dataset.descEn;
+  document.getElementById("brandFormTitle").textContent = "Update Virtual Brand #" + btn.dataset.id;
+  document.getElementById("brandSubmitBtn").textContent = "Update Brand #" + btn.dataset.id;
+  document.getElementById("brandFormCard").scrollIntoView({ behavior: "smooth" });
+}
+function resetBrandForm() {
+  document.getElementById("brand_id").value = "";
+  document.getElementById("brand_name_vi").value = "";
+  document.getElementById("brand_name_en").value = "";
+  document.getElementById("brand_desc_vi").value = "";
+  document.getElementById("brand_desc_en").value = "";
+  document.getElementById("brandFormTitle").textContent = "Create / Update Virtual Brand";
+  document.getElementById("brandSubmitBtn").textContent = "Save Brand";
+}
+function editItem(btn) {
+  document.getElementById("item_id").value = btn.dataset.id;
+  document.getElementById("item_brand_id").value = btn.dataset.brandId;
+  document.getElementById("item_name_vi").value = btn.dataset.nameVi;
+  document.getElementById("item_name_en").value = btn.dataset.nameEn;
+  document.getElementById("item_desc_vi").value = btn.dataset.descVi;
+  document.getElementById("item_desc_en").value = btn.dataset.descEn;
+  document.getElementById("item_price").value = btn.dataset.price;
+  document.getElementById("item_category").value = btn.dataset.category;
+  document.getElementById("itemFormTitle").textContent = "Update Menu Item #" + btn.dataset.id;
+  document.getElementById("itemSubmitBtn").textContent = "Update Menu Item #" + btn.dataset.id;
+  document.getElementById("itemFormCard").scrollIntoView({ behavior: "smooth" });
+}
+function resetItemForm() {
+  document.getElementById("item_id").value = "";
+  document.getElementById("item_name_vi").value = "";
+  document.getElementById("item_name_en").value = "";
+  document.getElementById("item_desc_vi").value = "";
+  document.getElementById("item_desc_en").value = "";
+  document.getElementById("item_price").value = "";
+  document.getElementById("item_category").value = "";
+  document.getElementById("itemFormTitle").textContent = "Create / Update Menu Item";
+  document.getElementById("itemSubmitBtn").textContent = "Save Menu Item";
+}
+</script>
+{% endblock %}
