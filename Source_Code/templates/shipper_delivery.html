@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Shipper Delivery & Shift COD Console</h2>
+    {% if shipper %}
+      <span class="badge bg-warning text-dark fs-6">
+        {{ shipper.full_name }} | Holding COD: {{ "{:,}".format(shipper.current_cod_holding) }} VND
+      </span>
+    {% endif %}
+  </div>
+
+  
+
+  <div class="card p-3 mb-4">
+    <h5>1. Ready-for-Pickup Queue (Atomic Claim)</h5>
+    <table class="table table-bordered bg-white mb-0">
+      <thead>
+        <tr>
+          <th>Task ID</th>
+          <th>Order ID</th>
+          <th>Hub</th>
+          <th>Destination</th>
+          <th>Payment</th>
+          <th>Total (VND)</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for task in ready_tasks %}
+        <tr>
+          <td>#{{ task.task_id }}</td>
+          <td>#{{ task.order_id }}</td>
+          <td>{{ task.hub_name }}</td>
+          <td>{{ task.street_address }}</td>
+          <td>{{ task.payment_method }}</td>
+          <td>{{ "{:,}".format(task.grand_total) }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('delivery_bp.pickup_task', task_id=task.task_id) }}">
+              <button type="submit" class="btn btn-sm btn-primary">Claim & Pick Up</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted">No unassigned ready tasks available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card p-3 mb-4">
+    <h5>2. Active Deliveries (OutForDelivery)</h5>
+    {% for task in active_tasks %}
+      <div class="border rounded p-3 mb-3 bg-white">
+        <div class="d-flex justify-content-between mb-2">
+          <strong>Task #{{ task.task_id }} | Order #{{ task.order_id }} ({{ task.payment_method }})</strong>
+          <span>Grand Total: <strong>{{ "{:,}".format(task.grand_total) }} VND</strong></span>
+        </div>
+        <p class="mb-2">Address: {{ task.street_address }} (Hub: {{ task.hub_name }})</p>
+        <div class="row g-3">
+          <div class="col-md-5">
+            <form method="POST" action="{{ url_for('delivery_bp.complete_task', task_id=task.task_id) }}" class="d-flex gap-2">
+              <input type="number" min="0" name="cod_collected" class="form-control form-control-sm" value="{{ task.grand_total if task.payment_method == 'COD' else 0 }}" required>
+              <button type="submit" class="btn btn-sm btn-success text-nowrap">Confirm Delivered</button>
+            </form>
+          </div>
+          <div class="col-md-7">
+            <form method="POST" action="{{ url_for('delivery_bp.fail_task', task_id=task.task_id) }}" class="d-flex gap-2">
+              <input type="text" name="failure_reason" class="form-control form-control-sm" placeholder="Mandatory failure reason" required>
+              <input type="text" name="failure_photo_path" class="form-control form-control-sm" placeholder="Photo proof path (e.g. proof_01.jpg)" required>
+              <button type="submit" class="btn btn-sm btn-danger text-nowrap">Report Failure</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">No active deliveries in progress.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card p-3">
+    <h5>3. End-of-Shift COD Cash Reconciliation</h5>
+    <form method="POST" action="{{ url_for('delivery_bp.settle_cod') }}" class="row g-3 align-items-end mb-3">
+      <div class="col-md-3">
+        <label class="form-label">Hub ID</label>
+        <input type="number" name="hub_id" value="{{ shipper.hub_id if shipper and shipper.hub_id else 1 }}" min="1" class="form-control" required>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Cash Handed Over (VND)</label>
+        <input type="number" name="handed_over_amount" min="0" value="{{ shipper.current_cod_holding if shipper else 0 }}" class="form-control" required>
+      </div>
+      <div class="col-md-4">
+        <button type="submit" class="btn btn-warning w-100">Submit Shift COD Settlement</button>
+      </div>
+    </form>
+
+    <table class="table table-sm table-bordered bg-white mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Expected (VND)</th>
+          <th>Handed Over (VND)</th>
+          <th>Discrepancy</th>
+          <th>Status</th>
+          <th>Settled At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in settlements %}
+        <tr>
+          <td>#{{ s.settlement_id }}</td>
+          <td>{{ "{:,}".format(s.expected_cod_amount) }}</td>
+          <td>{{ "{:,}".format(s.handed_over_amount) }}</td>
+          <td>{{ "{:+,}".format(s.discrepancy_amount) }}</td>
+          <td>
+            <span class="badge bg-{{ 'success' if s.settlement_status in ('Settled', 'SETTLED') else 'danger' }}">
+              {{ s.settlement_status }}
+            </span>
+          </td>
+          <td>{{ s.settled_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% endblock %}

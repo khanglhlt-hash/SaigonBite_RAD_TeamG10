@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<h4 class="mb-3">UC #1 – Sổ địa chỉ giao hàng ({{ customer.full_name }})</h4>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">Thêm địa chỉ mới (Tự kiểm tra bán kính &le; 7.0 km)</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('customer.create_address') }}" class="row g-2">
+      <div class="col-md-3"><input name="label" class="form-control" placeholder="Nhãn (Nhà / Khách sạn)" required></div>
+      <div class="col-md-5"><input name="street_address" class="form-control" placeholder="Số nhà, tên đường, quận" required></div>
+      <div class="col-md-2"><input name="lat" class="form-control" value="10.7755" placeholder="Lat" required></div>
+      <div class="col-md-2"><input name="lng" class="form-control" value="106.7015" placeholder="Lng" required></div>
+      <div class="col-md-4"><input name="hotel_name" class="form-control" placeholder="Tên khách sạn (nếu có)"></div>
+      <div class="col-md-3"><input name="room_number" class="form-control" placeholder="Số phòng"></div>
+      <div class="col-md-3"><input name="delivery_note" class="form-control" placeholder="Ghi chú giao sảnh/cổng"></div>
+      <div class="col-md-2 d-flex align-items-center">
+        <div class="form-check me-2"><input class="form-check-input" type="checkbox" name="is_default" value="1"><label class="form-check-label">Mặc định</label></div>
+        <button class="btn btn-primary btn-sm ms-auto">Lưu</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<table class="table table-bordered bg-white shadow-sm align-middle">
+  <thead class="table-light">
+    <tr><th>Nhãn</th><th>Địa chỉ &amp; Khách sạn</th><th>Tọa độ</th><th>Mặc định</th><th>Thao tác</th></tr>
+  </thead>
+  <tbody>
+    {% for a in addresses %}
+    <tr>
+      <td>{{ a.label }}</td>
+      <td>{{ a.street_address }} {% if a.hotel_name %}<br><small class="text-muted">Hotel: {{ a.hotel_name }} – {{ a.room_number }}</small>{% endif %}</td>
+      <td>{{ a.lat }}, {{ a.lng }}</td>
+      <td>{% if a.is_default %}<span class="badge bg-success">Default</span>{% endif %}</td>
+      <td>
+        <button class="btn btn-warning btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#edit-{{ a.address_id }}">Sửa</button>
+        <form method="post" action="{{ url_for('customer.delete_address', address_id=a.address_id) }}" class="d-inline">
+          <button class="btn btn-danger btn-sm">Xóa / Lưu trữ</button>
+        </form>
+      </td>
+    </tr>
+    <tr class="collapse" id="edit-{{ a.address_id }}">
+      <td colspan="5" class="bg-light">
+        <form method="post" action="{{ url_for('customer.update_address', address_id=a.address_id) }}" class="row g-2">
+          <div class="col-md-3"><input name="label" class="form-control form-control-sm" value="{{ a.label }}" required></div>
+          <div class="col-md-5"><input name="street_address" class="form-control form-control-sm" value="{{ a.street_address }}" required></div>
+          <div class="col-md-2"><input name="lat" class="form-control form-control-sm" value="{{ a.lat }}" required></div>
+          <div class="col-md-2"><input name="lng" class="form-control form-control-sm" value="{{ a.lng }}" required></div>
+          <div class="col-md-4"><input name="hotel_name" class="form-control form-control-sm" value="{{ a.hotel_name or '' }}" placeholder="Tên khách sạn"></div>
+          <div class="col-md-3"><input name="room_number" class="form-control form-control-sm" value="{{ a.room_number or '' }}" placeholder="Số phòng"></div>
+          <div class="col-md-3"><input name="delivery_note" class="form-control form-control-sm" value="{{ a.delivery_note or '' }}" placeholder="Ghi chú"></div>
+          <div class="col-md-2 d-flex align-items-center">
+            <div class="form-check me-2">
+              <input class="form-check-input" type="checkbox" name="is_default" value="1" {% if a.is_default %}checked{% endif %}>
+              <label class="form-check-label small">Mặc định</label>
+            </div>
+            <button class="btn btn-success btn-sm ms-auto">Cập nhật</button>
+          </div>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="text-center text-muted">Chưa có địa chỉ nào.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

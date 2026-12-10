@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="mb-3">Management Operational & Financial Reports</h2>
+
+  
+
+  <form method="GET" action="{{ url_for('report_bp.report_dashboard') }}" class="card p-3 mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label fw-bold">Start Date</label>
+        <input type="date" name="start_date" value="{{ start_date }}" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-bold">End Date (Max 365 days)</label>
+        <input type="date" name="end_date" value="{{ end_date }}" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-bold">Hub Filter</label>
+        <select name="hub_id" class="form-select">
+          <option value="">All Cloud Kitchen Hubs</option>
+          {% for h in hubs %}
+            <option value="{{ h.hub_id }}" {% if selected_hub_id == h.hub_id %}selected{% endif %}>
+              {{ h.hub_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100">Generate Reports</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h5>1. Sales Revenue by Virtual Brand & Hub</h5>
+      <form method="POST" action="{{ url_for('report_bp.export_report_csv') }}">
+        <input type="hidden" name="report_type" value="SALES">
+        <input type="hidden" name="start_date" value="{{ start_date }}">
+        <input type="hidden" name="end_date" value="{{ end_date }}">
+        <input type="hidden" name="hub_id" value="{{ selected_hub_id or '' }}">
+        <button type="submit" class="btn btn-sm btn-outline-success">Export CSV</button>
+      </form>
+    </div>
+    <table class="table table-bordered bg-white mb-0">
+      <thead>
+        <tr>
+          <th>Hub</th>
+          <th>Virtual Brand</th>
+          <th>Orders</th>
+          <th>Items Sold</th>
+          <th>Gross Food Revenue (VND)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in sales_rows %}
+        <tr>
+          <td>{{ r.hub_name }}</td>
+          <td>{{ r.brand_name }}</td>
+          <td>{{ r.order_count }}</td>
+          <td>{{ r.items_sold }}</td>
+          <td>{{ "{:,}".format(r.gross_food_revenue) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No sales records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h5>2. Hub Workload Utilization</h5>
+      <form method="POST" action="{{ url_for('report_bp.export_report_csv') }}">
+        <input type="hidden" name="report_type" value="WORKLOAD">
+        <input type="hidden" name="start_date" value="{{ start_date }}">
+        <input type="hidden" name="end_date" value="{{ end_date }}">
+        <input type="hidden" name="hub_id" value="{{ selected_hub_id or '' }}">
+        <button type="submit" class="btn btn-sm btn-outline-success">Export CSV</button>
+      </form>
+    </div>
+    <table class="table table-bordered bg-white mb-0">
+      <thead>
+        <tr>
+          <th>Hub</th>
+          <th>Max Active Cap</th>
+          <th>Total Orders</th>
+          <th>Current Active</th>
+          <th>Quiet-Hub Orders</th>
+          <th>Active Utilization (%)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in workload_rows %}
+        <tr>
+          <td>{{ r.hub_name }}</td>
+          <td>{{ r.max_active_orders }}</td>
+          <td>{{ r.total_orders }}</td>
+          <td>{{ r.current_active_orders }}</td>
+          <td>{{ r.quiet_hub_orders }}</td>
+          <td>{{ r.active_utilization_pct }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h5>3. Shipper Delivery SLA & COD Performance</h5>
+      <form method="POST" action="{{ url_for('report_bp.export_report_csv') }}">
+        <input type="hidden" name="report_type" value="DELIVERY">
+        <input type="hidden" name="start_date" value="{{ start_date }}">
+        <input type="hidden" name="end_date" value="{{ end_date }}">
+        <input type="hidden" name="hub_id" value="{{ selected_hub_id or '' }}">
+        <button type="submit" class="btn btn-sm btn-outline-success">Export CSV</button>
+      </form>
+    </div>
+    <table class="table table-bordered bg-white mb-0">
+      <thead>
+        <tr>
+          <th>Shipper</th>
+          <th>Total Tasks</th>
+          <th>Delivered</th>
+          <th>Failed</th>
+          <th>Success Rate (%)</th>
+          <th>COD Collected (VND)</th>
+          <th>Unsettled COD (VND)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in delivery_rows %}
+        <tr>
+          <td>{{ r.shipper_name }}</td>
+          <td>{{ r.total_tasks }}</td>
+          <td>{{ r.delivered_count }}</td>
+          <td>{{ r.failed_count }}</td>
+          <td>{{ r.success_rate_pct }}%</td>
+          <td>{{ "{:,}".format(r.total_cod_collected) }}</td>
+          <td>{{ "{:,}".format(r.unsettled_cod_balance) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card p-3">
+    <h5>Audit Trail: Recent Report Exports (ReportExportLog)</h5>
+    <table class="table table-sm table-bordered bg-white mb-0">
+      <thead>
+        <tr>
+          <th>Export ID</th>
+          <th>Manager ID</th>
+          <th>Report Type</th>
+          <th>Date Window</th>
+          <th>Format</th>
+          <th>Exported At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in export_logs %}
+        <tr>
+          <td>#{{ log.export_id }}</td>
+          <td>{{ log.manager_id }}</td>
+          <td>{{ log.report_type }}</td>
+          <td>{{ log.start_date }} to {{ log.end_date }}</td>
+          <td>{{ log.export_format }}</td>
+          <td>{{ log.exported_at }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No exports recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">1. Đăng ký Local Customer (SĐT VN + OTP)</div>
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="segment" value="LOCAL">
+          <div class="mb-2"><label class="form-label">Họ tên</label><input name="full_name" class="form-control" required></div>
+          <div class="mb-2"><label class="form-label">SĐT VN (10 số)</label><input name="phone" class="form-control" placeholder="090xxxxxxx" required></div>
+          <div class="mb-2"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required></div>
+          <div class="mb-3"><label class="form-label">Mật khẩu</label><input name="password" type="password" class="form-control" required></div>
+          <button class="btn btn-primary w-100">Đăng ký &amp; Nhận OTP</button>
+        </form>
+        {% if pending_phone %}
+        <hr>
+        <form method="post" action="{{ url_for('customer.verify_otp') }}">
+          <input type="hidden" name="phone" value="{{ pending_phone }}">
+          <label class="form-label text-success fw-bold">Xác thực OTP cho {{ pending_phone }} (Mã: 123456)</label>
+          <div class="input-group">
+            <input name="otp_code" class="form-control" placeholder="123456" required>
+            <button class="btn btn-success">Xác nhận</button>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">2. Register Foreign Tourist (Passport + Email, EN UI)</div>
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="segment" value="TOURIST">
+          <div class="mb-2"><label class="form-label">Full Name</label><input name="full_name" class="form-control" required></div>
+          <div class="mb-2"><label class="form-label">Passport Number</label><input name="passport_no" class="form-control" placeholder="US1234567" required></div>
+          <div class="mb-2"><label class="form-label">Nationality</label><input name="nationality" class="form-control" placeholder="USA"></div>
+          <div class="mb-2"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required></div>
+          <div class="mb-3"><label class="form-label">Password</label><input name="password" type="password" class="form-control" required></div>
+          <button class="btn btn-info text-white w-100">Create Tourist Account (COD &le; 500,000 VND)</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
