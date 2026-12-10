@@ -1,0 +1,33 @@
+@startsalt
+{+
+  <b>SaigonBite OFDH</b> | . | Admin Catalog Console
+  ==
+  <b>UC #14: Manage Virtual Brands & Menu Items</b>
+  --
+  {
+    {+
+      <b>Brand Form</b>
+      Name (VI): | "Pho Sai Gon Xua    "
+      Name (EN): | "Old Saigon Pho     "
+      [Save Brand] | [Reset]
+    }
+    |
+    {+
+      <b>Menu Item Form</b>
+      Brand:     | ^Old Saigon Pho^
+      Name (VI): | "Pho Bo Tai Nam     "
+      Name (EN): | "Rare Beef Pho      "
+      Price (>0):| "65000              "
+      [Save Item] | [Reset]
+    }
+  }
+  --
+  <b>Virtual Brands & Menu Items List</b>
+  {#
+    <b>ID</b> | <b>Name (VI / EN)</b> | <b>Price</b> | <b>Status</b> | <b>Actions</b>
+    1 | Pho Bo Tai Nam / Rare Beef Pho | 65,000 | ACTIVE | { [Edit] | [Archive] }
+    2 | Banh Mi Thit / Crispy Banh Mi | 35,000 | ACTIVE | { [Edit] | [Archive] }
+    4 | Tra Dao / Peach Iced Tea | 25,000 | ARCHIVED | { [Edit] | [Archived] }
+  }
+}
+@endsalt

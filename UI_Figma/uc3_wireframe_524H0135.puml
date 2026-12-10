@@ -1,0 +1,34 @@
+@startsalt
+{+
+  <b>SaigonBite OFDH</b> | . | Checkout (Customer)
+  ==
+  <b>UC #3: Place an Order</b>
+  --
+  {
+    1. Select Hub: | ^Hub District 1 (25/25 active - BUSY)^
+  }
+  {+
+    <b>Busy-Kitchen Alert: Hub 1 is at full capacity (25/25)</b>
+    [Switch Quiet Hub: District 3 (-5%)] | [Switch Quiet Hub: Binh Thanh (-5%)]
+  }
+  --
+  {
+    2. Delivery Address: | ^123 Nguyen Hue, District 1^
+    Distance (km):       | "1.20" | (Max 7.0 km)
+  }
+  --
+  3. Menu Items (Multi-Brand)
+  {#
+    <b>Brand</b> | <b>Dish (VI / EN)</b> | <b>Price (VND)</b> | <b>Qty</b>
+    Old Saigon Pho | Pho Bo Tai Nam | 65,000 | "1   "
+    Crispy Banh Mi | Banh Mi Thit Nguoi | 35,000 | "1   "
+    Fresh Green Salad | Salmon Avocado Salad | 110,000 | "0   "
+  }
+  --
+  {
+    4. Voucher (Max 1): | "SAIGON10" | Payment: | ^COD (<= 500k Tourist)^
+  }
+  ==
+  [ Place Order (Disabled when Busy) ]
+}
+@endsalt
