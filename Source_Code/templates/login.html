@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4 justify-content-center">
+  <div class="col-md-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold">Đăng nhập Khách hàng (Email &amp; Mật khẩu PBKDF2)</div>
+      <div class="card-body">
+        <form method="post" class="d-grid gap-3">
+          <div>
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-control" placeholder="tourist@example.com" required>
+          </div>
+          <div>
+            <label class="form-label">Mật khẩu</label>
+            <input type="password" name="password" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Đăng nhập</button>
+        </form>
+        <hr>
+        <a href="{{ url_for('customer.register') }}" class="btn btn-outline-primary w-100">Đăng ký tài khoản mới (Local / Tourist – UC #1)</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold">Chế độ Demo – Chuyển nhanh 5 vai trò RBAC (Team G10)</div>
+      <div class="card-body">
+        <form method="post" class="d-grid gap-2">
+          <div class="fw-semibold text-muted small">Khách hàng (UC #1 &amp; UC #3)</div>
+          <button name="demo_role" value="LOCAL" class="btn btn-outline-primary">Local Customer – Nguyen Minh Anh (VI)</button>
+          <button name="demo_role" value="TOURIST" class="btn btn-outline-info">Foreign Tourist – John Smith (EN / COD ≤ 500k)</button>
+          <div class="fw-semibold text-muted small mt-2">Bếp Cloud Kitchen (UC #8 – gồm extend stock-out UC #9)</div>
+          <button name="demo_role" value="KITCHEN_Q1" class="btn btn-outline-success">Hub Kitchen Staff – Hub District 1</button>
+          <button name="demo_role" value="KITCHEN_Q3" class="btn btn-outline-secondary">Hub Kitchen Staff – Hub District 3</button>
+          <div class="fw-semibold text-muted small mt-2">Shipper – Admin – Manager (UC #10, UC #14, UC #16)</div>
+          <button name="demo_role" value="SHIPPER_1" class="btn btn-outline-warning text-dark">Shipper 1 – Nguyen Van Giao 1 (Hub Q1 – UC #10)</button>
+          <button name="demo_role" value="SHIPPER_2" class="btn btn-outline-warning text-dark">Shipper 2 – Tran Van Giao 2 (Hub Q3 – UC #10)</button>
+          <button name="demo_role" value="ADMIN" class="btn btn-outline-dark">System Admin – Catalog Management (UC #14)</button>
+          <button name="demo_role" value="MANAGER" class="btn btn-outline-danger">Operations Manager – Reports (UC #16)</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
