@@ -1,0 +1,70 @@
+@startuml
+title Figure 4.11: Modified Sequence Diagram - UC #14: Manage Brands & Menu Items (Author: 524H0135)
+autonumber
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+actor "Office Staff /\nAdmin" as Admin
+boundary "CatalogManagementView\n(catalog_view.py /\ncatalog_management.html)" as View
+control "CatalogController\n(catalog_controller.py)" as Ctrl
+entity "VirtualBrand / MenuItem\n(catalog_models.py)" as Model
+entity "CatalogDA\n(catalog_da.py)" as DA
+database "SQLite\n(saigonbite.db)" as DB
+
+Admin -> View : Open Catalog Management Console
+View -> Ctrl : GET /admin/catalog/ [@require_roles('ADMIN')]
+activate Ctrl
+Ctrl -> DA : list_brands(include_archived=True)
+Ctrl -> DA : list_menu_items(include_archived=True)
+activate DA
+DA -> DB : SELECT * FROM virtual_brand & menu_item
+DB --> DA : catalog_rows
+DA --> Ctrl : brands, items
+deactivate DA
+Ctrl --> View : Dashboard context
+deactivate Ctrl
+View --> Admin : Render Bilingual Catalog Dashboard (Active & Archived)
+
+alt Create or Update (Edit) Menu Item
+  Admin -> View : Submit bilingual dish form (VI/EN names, desc, unit_price, category)
+  View -> Ctrl : POST /admin/catalog/items/save
+  activate Ctrl
+  Ctrl -> Model : MenuItem(...).validate()
+  activate Model
+  Model --> Ctrl : Valid (VI/EN non-empty & unit_price > 0)
+  deactivate Model
+  Ctrl -> DA : create_menu_item(item) / update_menu_item(item)
+  activate DA
+  group SQLite Atomic Transaction [BEGIN IMMEDIATE]
+    DA -> DB : BEGIN IMMEDIATE
+    DA -> DB : INSERT INTO menu_item (..., status='ACTIVE')\nOR UPDATE menu_item SET ... WHERE item_id=?
+    opt New Menu Item created
+      DA -> DB : INSERT OR IGNORE INTO hub_menu_availability\n(hub_id, item_id, is_available=1, stock_qty=50) for all ACTIVE hubs
+    end
+    DA -> DB : COMMIT
+  end
+  DA --> Ctrl : item_id
+  deactivate DA
+  Ctrl --> View : Success message
+  deactivate Ctrl
+  View --> Admin : Redirect /admin/catalog/ (Flash Success)
+else Soft-Archive Menu Item or Virtual Brand (Decision D6)
+  Admin -> View : Click Archive on Menu Item / Virtual Brand
+  View -> Ctrl : POST /admin/catalog/items/<id>/archive
+  activate Ctrl
+  Ctrl -> DA : archive_menu_item(item_id)
+  activate DA
+  group SQLite Soft-Archive Transaction [BEGIN IMMEDIATE]
+    DA -> DB : BEGIN IMMEDIATE
+    DA -> DB : UPDATE menu_item SET status = 'ARCHIVED' WHERE item_id = ?
+    DA -> DB : UPDATE hub_menu_availability SET is_available = 0 WHERE item_id = ?
+    DA -> DB : COMMIT
+  end
+  DA --> Ctrl : Done (order_line_item FK history preserved)
+  deactivate DA
+  Ctrl --> View : Warning message (Archived)
+  deactivate Ctrl
+  View --> Admin : Redirect /admin/catalog/ (Hidden from UC #3 menu)
+end
+@enduml

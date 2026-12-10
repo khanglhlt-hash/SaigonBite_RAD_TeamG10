@@ -1,0 +1,69 @@
+@startuml
+title Figure 4.1: SaigonBite OFDH Three-Layer Package Diagram (Author: 524H0135)
+skinparam shadowing false
+skinparam packageStyle folder
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+package "View & Templates Layer (Source_Code/view/ & templates/)" as ViewLayer {
+  package "Customer UI" {
+    [customer_view.py\nuc1_register.html\nuc1_addresses.html] as V_Cust
+  }
+  package "Ordering & Catalog UI" {
+    [order_view.py\norder_placement.html] as V_Order
+    [catalog_view.py\ncatalog_management.html] as V_Cat
+  }
+  package "Fulfilment & Delivery UI" {
+    [kitchen_view.py\nuc8_kds.html] as V_Kit
+    [delivery_view.py\nshipper_delivery.html] as V_Del
+  }
+  package "Reporting & Auth UI" {
+    [report_view.py\nmanagement_reports.html] as V_Rep
+    [app.py\nbase.html / login.html] as V_App
+  }
+}
+
+package "Controller Layer (Source_Code/controller/)" as CtrlLayer {
+  [CustomerController] as C_Cust
+  [OrderController] as C_Order
+  [CatalogController] as C_Cat
+  [KitchenController] as C_Kit
+  [DeliveryController] as C_Del
+  [ReportController] as C_Rep
+}
+
+package "Domain Layer (Source_Code/domain/)" as DomLayer {
+  [models.py\n(Customer, LocalCustomer,\nForeignTourist, DeliveryAddress)] as D_Cust
+  [order_models.py\n(Order, OrderLineItem,\nVoucher, PricingService)] as D_Order
+  [catalog_models.py\n(VirtualBrand, MenuItem,\nHubMenuAvailability)] as D_Cat
+  [delivery_models.py\n(DeliveryTask, CODSettlement,\nDeliveryValidationService)] as D_Del
+  [report_models.py\n(ReportFilter,\nReportExportLog)] as D_Rep
+}
+
+package "Data Access Layer (Source_Code/da/)" as DALayer {
+  [CustomerDA] as DA_Cust
+  [OrderDA] as DA_Order
+  [CatalogDA] as DA_Cat
+  [KitchenDA] as DA_Kit
+  [DeliveryDA] as DA_Del
+  [ReportDA] as DA_Rep
+}
+
+package "Shared Infrastructure (Source_Code/common/)" as CommonLayer {
+  [db.py\n(BEGIN IMMEDIATE,\nPRAGMA foreign_keys=ON)] as CM_DB
+  [auth.py\n(@require_roles RBAC)] as CM_Auth
+  [otp_stub.py\n(OTP 123456, max 3)] as CM_OTP
+}
+
+database "Database_SQL/saigonbite.db\n(SQLite 3 - 19 Tables)" as DB
+
+ViewLayer ..> CtrlLayer : HTTP GET / POST\n(6 Flask Blueprints)
+ViewLayer ..> CM_Auth : RBAC guard
+CtrlLayer ..> DomLayer : Validate & compute rules
+CtrlLayer ..> DALayer : Orchestrate persistence
+CtrlLayer ..> CM_OTP : Local OTP check
+DALayer ..> DomLayer : Map SQL rows
+DALayer ..> CM_DB : Parameterized SQL\n(Atomic Transactions)
+CM_DB --> DB : Read / Write
+@enduml

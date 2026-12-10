@@ -1,0 +1,73 @@
+@startuml
+title Figure 4.5: Modified Sequence Diagram - UC #3: Place an Order (Author: 524H0135)
+autonumber
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+actor "Customer\n(Local / Tourist)" as Cust
+boundary "OrderPlacementView\n(order_view.py /\norder_placement.html)" as View
+control "OrderController\n(order_controller.py)" as Ctrl
+entity "PricingService\n(order_models.py)" as Price
+entity "OrderDA\n(order_da.py)" as DA
+database "SQLite\n(saigonbite.db)" as DB
+
+Cust -> View : Select hub, address, items, voucher, payment
+View -> Ctrl : POST /orders/place [@require_roles('CUSTOMER')]
+activate Ctrl
+
+Ctrl -> DA : get_hub_load_summary(hub_id)
+activate DA
+DA -> DB : SELECT active count FROM orders\nWHERE order_state IN ('Placed','Confirmed','Preparing')
+DB --> DA : hub_info (active_orders, max_active_orders)
+DA --> Ctrl : hub_info
+deactivate DA
+
+alt active_orders >= 25 (Busy-Kitchen Rule - D1)
+  Ctrl -> DA : find_quiet_alternative_hubs(exclude_hub_id)
+  activate DA
+  DA -> DB : SELECT ACTIVE hubs FROM cloud_kitchen_hub\nWHERE active_orders < 50% capacity
+  DB --> DA : quiet_hubs
+  DA --> Ctrl : quiet_hubs
+  deactivate DA
+  Ctrl --> View : Raise BusyKitchenError + quiet hub suggestions (5% off)
+  View --> Cust : Display Busy Alert (25/25) & Switch Quiet Hub Button
+else Hub Available (active_orders < 25)
+  opt voucher_code provided (Max 1 Voucher - D8)
+    Ctrl -> DA : get_active_voucher(voucher_code)
+    activate DA
+    DA -> DB : SELECT * FROM voucher WHERE UPPER(code)=?\nAND status='ACTIVE' AND DATE('now') BETWEEN valid_from AND valid_to
+    DB --> DA : voucher_row
+    DA --> Ctrl : Voucher
+    deactivate DA
+  end
+
+  Ctrl -> Price : calculate_order_totals(items, distance_km,\nis_quiet_hub, voucher, customer_type, payment_method)
+  activate Price
+  Price -> Price : calculate_delivery_fee(distance_km <= 7.0)
+  Price -> Price : validate_payment_method(customer_type, method, total <= 500000)
+  Price --> Ctrl : OrderPricingSummary (subtotal, fee, discounts, grand_total)
+  deactivate Price
+
+  Ctrl -> DA : create_order_atomic(order)
+  activate DA
+  group SQLite Atomic Transaction [common/db.py: BEGIN IMMEDIATE]
+    DA -> DB : BEGIN IMMEDIATE
+    DA -> DB : Re-check hub active_orders < max_active_orders
+    DA -> DB : Re-check hub_menu_availability.is_available = 1\nAND menu_item.status = 'ACTIVE'
+    opt order.voucher_id is not None
+      DA -> DB : UPDATE voucher SET used_count = used_count + 1\nWHERE voucher_id=? AND status='ACTIVE'\nAND DATE('now') BETWEEN valid_from AND valid_to
+    end
+    DA -> DB : INSERT INTO orders (..., order_state='Placed')
+    DA -> DB : INSERT INTO order_line_item (order_id, item_id, qty, unit_price_at_order)
+    DA -> DB : INSERT INTO payment_transaction (order_id, method, amount, payment_status)
+    DA -> DB : COMMIT
+  end
+  DA --> Ctrl : order_id
+  deactivate DA
+
+  Ctrl --> View : (order_id, grand_total)
+  deactivate Ctrl
+  View --> Cust : Flash Order Confirmation (#order_id, Status: Placed)
+end
+@enduml
