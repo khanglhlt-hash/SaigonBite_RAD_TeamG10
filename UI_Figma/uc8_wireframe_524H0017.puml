@@ -1,0 +1,31 @@
+@startsalt
+{+
+  <b>SaigonBite OFDH | UC8: Kitchen Display System (Hub #1) | [ Dang xuat ]
+  ---
+  {+
+    [!] Con 1 mon chua duoc danh dau hoan thanh. Khong the bao Ready!
+  }
+  <b>UC #8: Kitchen Display System (Hub #1)
+  {
+    {^"Don #1 - Nguyen Minh Anh [Preparing]"
+      Thanh toan: COD (PendingCOD) | Tong: 115,000 VND
+      {#
+        1x Pho Bo Tai Nam      | [v Da xong]
+        1x Banh Mi Thit Nguoi  | [Chua xong]
+      }
+      [ 3. Bao san sang (ReadyForPickup) ]
+      ---
+      ^Het: Pho Bo Tai Nam^ | "Ly do het mon" | [ UC9: Tat mon & Reject ]
+    } | {^"Don #2 - Nguyen Minh Anh [Confirmed]"
+      Thanh toan: COD (PendingCOD) | Tong: 115,000 VND
+      {#
+        1x Pho Bo Tai Nam      | [Chua xong]
+        1x Banh Mi Thit Nguoi  | [Chua xong]
+      }
+      [ 2. Bat dau nau (Preparing) ]
+      ---
+      ^Het: Pho Bo Tai Nam^ | "Ly do het mon" | [ UC9: Tat mon & Reject ]
+    }
+  }
+}
+@endsalt
