@@ -1,0 +1,27 @@
+@startsalt
+{+
+  {* SaigonBite OFDH | Shipper Console | [Đăng xuất] }
+  ==
+  { <b>UC #10: Deliver Order & COD</b> | . | [Holding COD: 150,000 VND] }
+  --
+  {^"1. Ready-for-Pickup Queue"
+    {#
+      <b>Task ID</b> | <b>Order</b> | <b>Hub</b> | <b>COD (VND)</b> | <b>Action</b>
+      #4 | #14 | SaigonBite Hub District 3 | 107,500 | [Claim & Pick Up]
+      #5 | #15 | SaigonBite Hub District 3 | 107,500 | [Claim & Pick Up]
+    }
+  }
+  {^"2. Active Deliveries (OutForDelivery)"
+    {
+      COD: | "150000    " | [Confirm Delivered] | Reason: | "Customer unreachable" | Photo: | "/proof/10.jpg" | [Report Failure]
+    }
+  }
+  {^"3. End-of-Shift COD Reconciliation"
+    { Hub ID: | "1  " | Cash Handed Over: | "150000    " | [Submit Settlement] }
+    {#
+      <b>ID</b> | <b>Expected (VND)</b> | <b>Handed Over</b> | <b>Status</b>
+      #1 | 450,000 | 450,000 | [SETTLED]
+    }
+  }
+}
+@endsalt

@@ -1,0 +1,38 @@
+@startsalt
+{+
+  {* SaigonBite OFDH | Manager Reports | [Đăng xuất] }
+  ==
+  { <b>UC #16: Management Operational & Financial Reports</b> }
+  --
+  {^"Filter Bar"
+    { Start Date: | "2026-11-01" | End Date (Max 365d): | "2026-12-11" | Hub Filter: | ^All Hubs^ | [Generate Reports] }
+  }
+  {^"1. Sales Revenue by Brand & Hub"
+    { . | . | [Export CSV] }
+    {#
+      <b>Brand</b> | <b>Hub</b> | <b>Orders</b> | <b>Total Revenue (VND)</b>
+      SaigonBite | District 3 Hub | 18 | 2,150,000
+    }
+  }
+  {^"2. Hub Workload Utilization (%)"
+    { . | . | [Export CSV] }
+    {#
+      <b>Hub Name</b> | <b>Active Orders</b> | <b>Capacity</b> | <b>Utilization (%)</b>
+      District 3 Hub | 12 | 20 | 60.0%
+    }
+  }
+  {^"3. Shipper Delivery SLA & COD"
+    { . | . | [Export CSV] }
+    {#
+      <b>Shipper</b> | <b>Delivered</b> | <b>Failed</b> | <b>COD Collected (VND)</b>
+      Shipper 1 | 14 | 1 | 1,450,000
+    }
+  }
+  {^"Audit Trail (ReportExportLog)"
+    {#
+      <b>Log ID</b> | <b>Manager</b> | <b>Report Type</b> | <b>Exported At</b>
+      #12 | Operations Manager | Sales Revenue CSV | 2026-12-11 09:30
+    }
+  }
+}
+@endsalt
