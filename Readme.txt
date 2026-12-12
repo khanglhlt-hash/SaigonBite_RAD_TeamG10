@@ -1,6 +1,6 @@
 ========================================================================
 SAIGONBITE OFDH – ONLINE FOOD DELIVERY HUB PLATFORM (TEAM G10)
-Mon hoc: Requirements Analysis & Design (RAD) – Part 3 (Sprint 2)
+Mon hoc: Requirements Analysis & Design (RAD)
 ========================================================================
 1. THANH VIEN NHOM (TEAM G10):
    - Nguyen Phan Anh Tuan (524H0135) – UC #3 (Ordering), UC #14 (Catalog)
@@ -8,9 +8,9 @@ Mon hoc: Requirements Analysis & Design (RAD) – Part 3 (Sprint 2)
    - Vo Khoi Nguyen       (524H0114) – UI/UX & QA Lead, UC #10 (Delivery/COD), UC #16 (Reporting)
 
 2. LIEN KET NGUON (TAG & DELIVERABLES):
-   - GitHub Repository (Tag v1.0-sprint2): https://github.com/khanglhlt-hash/SaigonBite/releases/tag/v1.0-sprint2
-   - Figma Prototype (Design System + 6 UCs): [Update with Team G10 Figma URL before final submission]
-   - Demo Video (10 mins backup):             [Update with Team G10 Drive/YouTube URL before final submission]
+   - GitHub Repository (Tag v1.0-final): https://github.com/khanglhlt-hash/SaigonBite_RAD_TeamG10.git
+   - Figma Prototype (Design System + 6 UCs): https://www.figma.com/design/RzZRolbocvIcXnG5QvLWye/SaigonBite-OFDH---Team-G10?node-id=0-1&t=bqNnU7WJPlppa6Sj-1
+   - Demo Video (17 mins):  https://drive.google.com/file/d/1SgD1ATQV92RGzHLCWlyX1xmz2rg6g6fi/view?usp=drive_link
 
 3. CHAY NHANH TU MAY SACH (1 LENH – Windows PowerShell):
    python -m pip install -r Source_Code/requirements.txt; python Database_SQL/reset_db.py; python Source_Code/app.py
