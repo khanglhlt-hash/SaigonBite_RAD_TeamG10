@@ -1,7 +1,6 @@
-========================================================================
 SAIGONBITE OFDH – ONLINE FOOD DELIVERY HUB PLATFORM (TEAM G10)
 Mon hoc: Requirements Analysis & Design (RAD)
-========================================================================
+=======================================================================
 1. THANH VIEN NHOM (TEAM G10):
    - Nguyen Phan Anh Tuan (524H0135) – UC #3 (Ordering), UC #14 (Catalog)
    - Nguyen Duy Khang     (524H0017) – Data/Backend Lead, Scrum Master Sprint 2, UC #1, UC #8 (including UC #9 stock-out extension)
